@@ -16,7 +16,7 @@
 --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--sans:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#120c09;color:var(--ink);font:15px/1.7 var(--sans);overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;position:fixed;inset:0;width:100%;background:#120c09;color:var(--ink);font:15px/1.7 var(--sans);overflow:hidden;overscroll-behavior:none}
 p,h1,h2,h3{margin:0}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
 button:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
@@ -1822,7 +1822,7 @@ function netBusy(kind) {
   $('#ntHost').textContent = kind === 'host' ? '部屋をつくっています…' : '部屋をつくる';
   $('#ntJoin').textContent = kind === 'join' ? '入っています…' : '部屋に入る';
 }
-function netErr(msg) { const e = $('#ntErr'); e.hidden = !msg; e.textContent = msg || ''; if (msg) e.scrollIntoView({ block: 'nearest' }); }
+function netErr(msg) { const e = $('#ntErr'); e.hidden = !msg; e.textContent = msg || ''; if (msg) { const d = $('#dNet'), r = e.getBoundingClientRect(), dr = d.getBoundingClientRect(); if (r.bottom > dr.bottom) d.scrollTop += r.bottom - dr.bottom + 12; } }
 const NET_ERR = {
   'peer-unavailable': 'その合言葉の部屋が見つかりません。数字を確かめてください。',
   full: 'この部屋は満員です(四人まで)。', busy: 'この部屋はすでに対戦を始めています。',
@@ -1842,7 +1842,7 @@ function netFail(msg) {
 async function enterRoom(kind, st) {
   if ($('#ntHost').disabled) return;
   const code = st ? st.code : $('#ntCode').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
-  if (kind === 'join' && code.length !== 5) { netErr('合言葉は五けたの数字です。'); $('#ntCode').focus(); return; }
+  if (kind === 'join' && code.length !== 5) { netErr('合言葉は五けたの数字です。'); $('#ntCode').focus({ preventScroll: true }); return; }
   netErr(''); netBusy(kind);
   const job = ++net.job;
   try { await (kind === 'host' ? hostRoom(myName(), job) : joinRoom(code, myName(), job, st)); }
@@ -1935,13 +1935,23 @@ function autoEnter() {
   else if (fresh) { openNet(st.code); enterRoom('join', st); }
 }
 // iOSのブラウザはツールバーが縮んでも固定要素の高さを更新しないことがあるので、見えている高さに合わせる
+// またiOSはキーボードやフォーカス移動でページ自体をずらしたまま戻さないことがあり、上が切れて下に黒い帯が出るので、常に先頭へ戻す
+function unshift() {
+  const se = document.scrollingElement || document.documentElement;
+  if (scrollX || scrollY) scrollTo(0, 0);
+  for (const el of [se, document.body]) if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; }
+}
 function fitApp() {
   const vv = window.visualViewport, h = Math.max(window.innerHeight || 0, vv ? vv.height * vv.scale : 0, document.documentElement.clientHeight || 0);
   if (h > 0) app.style.height = Math.round(h) + 'px';
+  unshift();
 }
 fitApp();
 addEventListener('orientationchange', () => setTimeout(fitApp, 300));
-if (window.visualViewport) visualViewport.addEventListener('resize', fitApp);
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitApp); visualViewport.addEventListener('scroll', () => { if (!document.activeElement?.matches?.('input')) unshift(); }); }
+addEventListener('scroll', () => { if (!document.activeElement?.matches?.('input')) unshift(); }, { passive: true });
+addEventListener('focusout', () => setTimeout(fitApp, 120));
+addEventListener('pageshow', fitApp);
 addEventListener('resize', () => { fitApp(); if (state === 'aim') aimCam(); });
 resize();
 buildFigures();
