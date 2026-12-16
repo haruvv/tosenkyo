@@ -87,7 +87,39 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #dNet .or{display:flex;align-items:center;gap:12px;margin:18px 0 0;font-size:12px;color:var(--ink3)}
 #dNet .or::before,#dNet .or::after{content:"";flex:1;height:1px;background:var(--line)}
 #dNet #ntHost{margin-top:14px}
-#ntA.inv #ntHost,#ntA.inv .or{display:none}
+#dNet .or{margin-bottom:14px}
+#dNet .share{display:grid;grid-template-columns:128px 1fr;gap:16px;align-items:center}
+#dNet .share.noqr{grid-template-columns:1fr}
+#dNet .qr{width:128px;height:128px;border-radius:10px;background:#fff;border:1px solid var(--line);padding:7px;line-height:0}
+#dNet .qr:empty{display:none}
+#dNet .qr svg{width:100%;height:100%}
+#dNet button.code{display:block;width:100%;font-size:36px;letter-spacing:.16em;padding:0 0 10px;text-align:left;border-radius:8px}
+#dNet .share.noqr button.code{text-align:center;font-size:46px}
+#dNet .tipline{font-size:12.5px;color:var(--ink3);margin-top:10px;min-height:1.7em}
+#dNet #ntName::placeholder,#dNet #ntCode::placeholder{color:#b5aa9a;font-weight:400}
+#dNet #ntName::placeholder{font-size:13px}
+/* online: result card, reactions, turn timer */
+@keyframes drain{to{transform:scaleX(0)}}
+#sUp,#sBar,#sRx{display:none}
+#sheet.auto #sUp{display:block;margin-top:10px;font-size:13px;color:var(--ink2);text-align:center}
+#sheet.auto #sBar{display:block;position:absolute;left:16px;right:16px;bottom:7px;height:3px;border-radius:2px;background:var(--shu);transform-origin:left;animation:drain 5s linear forwards}
+#sheet.auto{padding-bottom:20px}
+#sheet.auto.spec #sDesc,#sheet.auto.spec .tip,#sheet.auto.spec .acts{display:none}
+#sheet.auto.spec #sRx{display:flex;margin-top:12px}
+.rx{gap:6px;flex-wrap:wrap}
+.rx button{height:40px;padding:0 14px;border-radius:20px;font:700 14px/1 var(--mincho);letter-spacing:.04em;transition:transform var(--t),background var(--t)}
+.rx button:active{transform:scale(.94)}
+#sRx button{background:#fff;border:1px solid var(--line);color:var(--ink)}
+#sRx button:hover{background:var(--paper2)}
+#react{position:absolute;left:50%;bottom:calc(68px + var(--sb));transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);justify-content:center;display:none}
+#app[data-net][data-state=watch] #react,#app[data-net][data-state=wfly] #react{display:flex}
+#react button{background:var(--glass);border:1px solid var(--glass-line);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#react button:hover{background:rgba(24,16,12,.82)}
+#says{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.say{position:absolute;background:var(--paper);color:var(--ink);font:700 15px/1 var(--mincho);padding:9px 13px;border-radius:4px 13px 13px 13px;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap;animation:sayIn 2.3s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes sayIn{0%{opacity:0;transform:translateY(-6px) scale(.9)}8%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(4px)}}
+.sc.timed{position:relative;overflow:hidden}
+.sc.timed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.85);transform-origin:left;animation:drain 30s linear forwards}
 #dNet .err{margin-top:12px;padding:10px 12px;border-radius:var(--r-sm);background:#f6e3df;color:#8c2a20;font-size:14px;line-height:1.6}
 #dNet .code{font:700 46px/1.1 var(--mincho);letter-spacing:.22em;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0 12px;user-select:all;-webkit-user-select:all}
 #ntList{list-style:none;margin:0 0 16px;padding:0;border-top:1px solid var(--line)}
@@ -243,6 +275,7 @@ kbd{font:500 12px/1 var(--sans);padding:3px 7px;border-radius:5px;background:#ff
   </div>
   <div id="hint" class="glass"><span id="hintIc"></span><span id="hintTx">扇を押さえて、蝶へ向かってさっと払う</span></div>
   <div id="wait" class="glass" role="status"></div>
+  <div id="react" class="rx"></div>
   <div id="kbd"><i></i></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="banner" aria-live="polite"></div>
@@ -255,8 +288,11 @@ kbd{font:500 12px/1 var(--sans);padding:3px 7px;border-radius:5px;background:#ff
     </div>
     <p id="sDesc"></p>
     <p class="tip"><span id="sTipIc"></span><span><span id="sTip"></span><small id="sMeta"></small></span></p>
+    <div class="rx" id="sRx"></div>
     <div class="acts"><button class="btn" id="bSeeYaku">役一覧</button><button class="btn primary" id="bNext">次の一投</button></div>
+    <p id="sUp"></p><i id="sBar"></i>
   </section>
+  <div id="says"></div>
   <div id="title">
     <p class="kana">とうせんきょう</p>
     <h1>投扇興</h1>
@@ -296,7 +332,7 @@ kbd{font:500 12px/1 var(--sans);padding:3px 7px;border-radius:5px;background:#ff
       <li>扇が枕の上に乗ると高得点です。落ちた蝶が立っていれば、さらに高くなります。</li>
       <li>枕を倒すと「野分」で三十点の減点です。強く投げすぎないようにしましょう。</li>
       <li>ひとりで遊ぶときは十投の合計点、対戦するときは順番に五投ずつ投げた合計点で競います。</li>
-      <li>オンラインで対戦するときは、ひとりが部屋をつくり、合言葉か招待リンクを相手に伝えます。四人まで入れます。自分の番が一分を過ぎると、その一投は時間切れになります。</li>
+      <li>オンラインで対戦するときは、ひとりが部屋をつくり、合言葉か招待リンクを相手に伝えます。四人まで入れます。招待リンクを開いた人はそのまま部屋に入ります。自分の番は三十秒で、過ぎるとその一投は時間切れになります。通信が切れても、同じ画面を開き直せば元の席に戻れます。</li>
     </ul>
     <h3 class="s">コツ</h3>
     <ul>
@@ -318,23 +354,28 @@ kbd{font:500 12px/1 var(--sans);padding:3px 7px;border-radius:5px;background:#ff
   <div class="dh"><h2 id="ntT">オンラインで対戦</h2><button class="x" data-close aria-label="閉じる"></button></div>
   <div class="db">
     <div id="ntA">
-      <p class="lead" id="ntLead" style="margin-bottom:0"></p>
-      <label class="fl" for="ntName">名前</label>
-      <input id="ntName" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="八文字まで">
+      <p class="lead" style="margin-bottom:0">離れた相手と、二人から四人で五投ずつ競います。部屋をつくって、出てくる招待リンクを相手に送ってください。</p>
       <button class="btn primary block" id="ntHost">部屋をつくる</button>
       <div class="or">合言葉をもらった人は</div>
-      <label class="fl" for="ntCode">合言葉(五けたの数字)</label>
-      <div class="jr"><input id="ntCode" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="go" placeholder="00000"><button class="btn" id="ntJoin">部屋に入る</button></div>
+      <div class="jr"><input id="ntCode" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="go" placeholder="00000" aria-label="合言葉(五けたの数字)"><button class="btn" id="ntJoin">部屋に入る</button></div>
       <p class="err" id="ntErr" role="alert" hidden></p>
     </div>
     <div id="ntB" hidden>
-      <p class="fl" style="margin-top:0;text-align:center">この部屋の合言葉</p>
-      <p class="code" id="ntShow"></p>
-      <button class="btn block" id="ntShare"></button>
+      <div class="share">
+        <div class="qr" id="ntQr" aria-hidden="true"></div>
+        <div>
+          <p class="fl" style="margin-top:0">合言葉</p>
+          <button class="code" id="ntShow" aria-label="合言葉をコピー" title="押すとコピー"></button>
+          <button class="btn block" id="ntShare"></button>
+        </div>
+      </div>
+      <p class="tipline" id="ntTip" role="status"></p>
+      <label class="fl" for="ntName">あなたの名前</label>
+      <input id="ntName" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="入れなければ席の名前(東・南・西・北)">
       <p class="fl">参加者 <span id="ntCount"></span></p>
       <ol id="ntList"></ol>
       <button class="btn primary block" id="ntStart">はじめる</button>
-      <p id="ntWait" hidden>部屋主が始めるのを待っています。</p>
+      <p id="ntWait" hidden></p>
       <button class="btn text block" id="ntLeave">部屋を出る</button>
     </div>
   </div>
@@ -1013,7 +1054,7 @@ function snap(w, h, cam, opt = {}) {
 
 
 // ---------- game state ----------
-const HINT = '扇を押さえて、蝶へ向かってさっと払う', TURN_MS = 60000;
+const HINT = '扇を押さえて、蝶へ向かってさっと払う', TURN_MS = 30000;
 const net = { on: false, host: false, me: 0, peer: null, hc: null, conns: new Map(), roster: [], code: '', seq: 0, tx: 0, timer: 0, snap: null, hand: { x: 0, z: 1, a: 0 }, hitT: {} };
 const mine = () => !net.on || cur().pid === net.me;
 let turnT0 = 0;
@@ -1092,6 +1133,7 @@ function startThrow() {
   idleT = turnT0 = performance.now(); net.snap = null; drag = null; charging = false; ghost(false); $('#kbd').classList.remove('show');
   $('#hintTx').textContent = HINT; $('#wait').textContent = `${cur().name}が狙っています`;
   if (players.length > 1) banner(net.on && me ? 'あなたの番' : `${cur().name}の番`);
+  if (net.on && me) { bell(.5); try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (e) {} }
 }
 function renderHud() {
   const p = cur(), duo = players.length > 1;
@@ -1104,7 +1146,7 @@ function renderHud() {
     }).join('');
     const n = Math.min(q.log.length + (state === 'result' ? 0 : 1), perPlayer);
     const who = duo ? `<b>${esc(q.name)}</b>` : `<b>${kanji(n)}</b>投目`;
-    return `<div class="sc glass ${duo ? (q === p ? 'on' : 'off') : ''} ${q.gone ? 'gone' : ''} ${net.on && q.pid === net.me ? 'me' : ''}"><div class="row"><span class="who">${who}</span><span class="pt">${total(q)}<small>点</small></span></div><div class="dots" aria-label="${q.log.length}投 / ${perPlayer}投">${dots}</div></div>`;
+    return `<div class="sc glass ${duo ? (q === p ? 'on' : 'off') : ''} ${q.gone ? 'gone' : ''} ${net.on && q.pid === net.me ? 'me' : ''} ${net.on && q === p && !net.paused && (state === 'aim' || state === 'watch') ? 'timed' : ''}"><div class="row"><span class="who">${who}</span><span class="pt">${total(q)}<small>点</small></span></div><div class="dots" aria-label="${q.log.length}投 / ${perPlayer}投">${dots}</div></div>`;
   }).join('');
 }
 function throwFan(speed) {
@@ -1114,7 +1156,7 @@ function throwFan(speed) {
   const p = params();
   sim.launch({ ...p, speed: speed * rnd(.985, 1.015), yaw: p.yaw + rnd(-.006, .006), spin: rnd(-1.2, 1.2), roll: rnd(-.04, .04) });
   setState('fly'); acc = 0; ghost(false); aimLine.visible = false;
-  if (net.on) { send({ t: 'launch' }); if (net.host) arm(30000, timeoutTurn); }
+  if (net.on) { send({ t: 'launch' }); if (net.host) arm(FLY_MS, timeoutTurn); }
   if (!store.get('tut', false)) store.set('tut', true);
   if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
 }
@@ -1141,7 +1183,7 @@ function showResult(j, speed, tip) {
   setState('result');
   const p = cur(), me = mine();
   p.log.push({ m: j.m, p: j.p });
-  if (net.host) arm(12000, hostAdvance);
+  if (net.host) arm(RES_MS + 400, hostAdvance);
   $('#sArt').innerHTML = diagram(j.m) + `<span class="zoom">${ic('zoom')}</span>`;
   $('#sWho').textContent = `${players.length > 1 ? p.name + '・' : ''}${kanji(p.log.length)}投目`;
   $('#sMei').textContent = j.m; $('#sRd').textContent = j.r;
@@ -1149,8 +1191,11 @@ function showResult(j, speed, tip) {
   $('#sDesc').textContent = j.d;
   $('#sTip').textContent = tip;
   $('#sMeta').textContent = `投げた速さ ${speed.toFixed(1)} m/s`;
-  $('#bNext').disabled = !me;
-  $('#bNext').textContent = !me ? `${p.name}が進めます` : nextIdx() < 0 ? '結果を見る' : '次の一投';
+  const ni = nextIdx(), sh = $('#sheet');
+  $('#bNext').disabled = false;
+  $('#bNext').textContent = ni < 0 ? '結果を見る' : net.on ? '次へ' : '次の一投';
+  sh.classList.toggle('auto', net.on); sh.classList.toggle('spec', !me);
+  $('#sUp').textContent = !net.on ? '' : ni < 0 ? 'まもなく結果発表です' : players[ni].pid === net.me ? 'つぎはあなたの番です' : `つぎは${players[ni].name}の番です`;
   $('#sheet').hidden = false;
   const c = sim.chou.position, f = sim.fan.position, mk = sim.makura.position;
   const tx = (c.x + f.x + mk.x) / 3, tz = (c.z + f.z + mk.z) / 3;
@@ -1181,12 +1226,12 @@ function finish() {
     head = `<p class="rank">十投の合計 ・ 腕前「${rank}」</p><h2>${tots[0]}<small>点</small></h2>${rec ? `<span class="rec">${ic('trophy')}自己最高を更新</span>` : ''}<p class="sum">${rec ? '' : `自己最高は ${best}点。`}一番の銘は「${top.m}」(${top.p}点)でした。</p>`;
   } else {
     const inPlay = players.filter(q => !q.gone), mx = Math.max(...inPlay.map(total)), win = inPlay.filter(q => total(q) === mx);
-    const w = win.length > 1 ? '引き分け' : `${esc(win[0].name)}の勝ち`;
+    const w = net.on && inPlay.length < 2 ? '対戦はここまで' : win.length > 1 ? '引き分け' : `${esc(win[0].name)}の勝ち`;
     head = `<p class="rank">${net.on ? 'オンライン対戦' : '五投ずつの対戦'}</p><h2 class="w">${w}</h2><p class="sum">${players.map((q, i) => `${esc(q.name)} ${tots[i]}点`).join(' ・ ')}。${top ? `一番の銘は「${top.m}」(${top.p}点)でした。` : ''}</p>`;
   }
   const guest = net.on && !net.host, alone = net.on && players.filter(q => !q.gone).length < 2;
   if (guest) head += '<p class="note">部屋主がもう一度始めると、同じ顔ぶれで続けて遊べます。</p>';
-  else if (alone) head += '<p class="note">ほかの人が退出したため、続けて遊ぶには部屋をつくり直してください。</p>';
+  else if (alone) head += '<p class="note">相手が抜けたので、ここで終わります。続けるには部屋をつくり直してください。</p>';
   const duo = players.length > 1;
   const hist = players.map(q => `<div class="hist">${duo ? `<h3><span>${esc(q.name)}</span><span>${total(q)}点</span></h3>` : ''}${q.log.map((x, i) => `<div><span>${kanji(i + 1)}投目</span><b>${x.m}</b>${ptsHtml(x.p)}</div>`).join('')}</div>`).join('');
   $('#fCard').innerHTML = head + `<div class="${duo ? 'duo' : ''}">${hist}</div>` + `<div class="acts3"><button class="btn primary" id="fAgain" ${guest || alone ? 'hidden' : ''}>${ic('redo')}もう一度遊ぶ</button><button class="btn" id="fTitle">${ic('home')}タイトルへ</button><button class="btn" id="fYaku">${ic('book')}役一覧</button></div>`;
@@ -1378,7 +1423,7 @@ function frame(now) {
   if (net.on && mine() && (state === 'aim' || state === 'fly') && now - net.tx > (state === 'fly' ? 33 : 90)) {
     net.tx = now; send(state === 'fly' ? { t: 'snap', s: snapNow() } : { t: 'aim', x: +HAND.x.toFixed(3), z: +HAND.z.toFixed(3), a: +aim.toFixed(3) });
   }
-  if (net.on && state === 'aim') { const left = Math.ceil(TURN_MS / 1000 - (now - turnT0) / 1000); $('#hintTx').textContent = left <= 15 ? `あと${Math.max(0, left)}秒で時間切れになります` : HINT; }
+  if (net.on && state === 'aim') { const left = Math.ceil(TURN_MS / 1000 - (now - turnT0) / 1000); $('#hintTx').textContent = left <= 10 ? `あと${Math.max(0, left)}秒で時間切れになります` : HINT; }
   if (state === 'fly' && !paused) {
     acc = Math.min(acc + dt, 1 / 30);
     const n = Math.max(1, Math.floor(acc / h)); acc = Math.max(0, acc - n * h);
@@ -1417,16 +1462,26 @@ sim.onHit((a, b, v) => {
 
 // ---------- online play: WebRTC data channels (PeerJS). The room's host relays and keeps the turn order ----------
 const SEATS = ['東', '南', '西', '北'];
+const SAYS = ['お見事', '惜しい', 'どんまい', 'やるな'];
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+const QR_SRC = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const RES_MS = 5000, WAIT_MS = 30000, FLY_MS = 30000;
 const roomId = c => 'tosenkyo-r1-' + c;
 const SITE = location.protocol.startsWith('http') && !/claude|anthropic/.test(location.hostname) ? location.origin + location.pathname : 'https://haruvv.github.io/tosenkyo/';
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+const myName = () => cleanName(store.get('name', ''));
 const nerr = type => Object.assign(new Error(type), { type });
-net.job = 0;
-function loadPeer() {
-  if (window.Peer) return Promise.resolve();
-  return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = PEER_SRC; s.onload = () => ok(); s.onerror = () => { s.remove(); ng(nerr('load')); }; document.head.append(s); });
+const pause = ms => new Promise(r => setTimeout(r, ms));
+// the seat a guest holds, kept for this tab so a reload or a dropped line returns to it
+const seat = {
+  get() { try { return JSON.parse(sessionStorage.getItem('tosenkyo-seat')); } catch (e) { return null; } },
+  set(v) { try { if (v) sessionStorage.setItem('tosenkyo-seat', JSON.stringify(v)); else sessionStorage.removeItem('tosenkyo-seat'); } catch (e) {} },
+};
+Object.assign(net, { job: 0, keys: new Map(), paused: false, pausedInResult: false, joined: false, retrying: false, syncing: false, last: 0, tick: Date.now() });
+function loadScript(src) {
+  return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { s.remove(); ng(nerr('load')); }; document.head.append(s); });
 }
+const loadPeer = () => window.Peer ? Promise.resolve() : loadScript(PEER_SRC);
 function peerOpts() {
   const sg = new URLSearchParams(location.search).get('sig');
   if (!sg) return {};
@@ -1444,6 +1499,7 @@ function send(m) {
   if (net.host) { for (const c of net.conns.values()) if (c.open) c.send(m); }
   else if (net.hc && net.hc.open) net.hc.send(m);
 }
+function sendOthers(c, m) { for (const o of net.conns.values()) if (o !== c && o.open) o.send(m); }
 function arm(ms, fn) { clearTimeout(net.timer); net.timer = setTimeout(() => fn(), ms); }
 
 // body transforms sent while a fan is in the air
@@ -1475,27 +1531,64 @@ async function hostRoom(name, job) {
     try { await opened(peer); break; } catch (e) { try { peer.destroy(); } catch (er) {} if (e.type !== 'unavailable-id' || k >= 4) throw e; }
   }
   if (job !== net.job) { try { peer.destroy(); } catch (er) {} throw nerr('cancel'); }
-  net.host = true; net.me = 0; net.code = code; net.seq = 0; net.conns = new Map(); net.roster = [{ pid: 0, name }];
-  peer.on('connection', c => { c.on('data', m => hostData(c, m)); c.on('close', () => guestGone(c)); c.on('error', () => {}); });
+  net.host = true; net.me = 0; net.code = code; net.seq = 0; net.conns = new Map(); net.keys = new Map(); net.roster = [{ pid: 0, name }];
+  peer.on('connection', c => {
+    c.last = Date.now();
+    c.on('data', m => { c.last = Date.now(); hostData(c, m); });
+    c.on('close', () => guestGone(c)); c.on('error', () => {});
+  });
   peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) {} });
   peer.on('error', () => {});
 }
 function pushLobby() { send({ t: 'lobby', roster: net.roster }); renderLobby(); }
-function hostData(c, m) {
-  if (!m || typeof m !== 'object' || net.peer == null) return;
-  if (m.t === 'hello') {
-    if (c.pid != null) return;
-    if (net.on) return c.send({ t: 'no', why: 'busy' });
-    if (net.roster.length >= 4) return c.send({ t: 'no', why: 'full' });
-    c.pid = ++net.seq; net.conns.set(c.pid, c);
-    net.roster.push({ pid: c.pid, name: cleanName(m.name) });
-    c.send({ t: 'welcome', pid: c.pid });
-    return pushLobby();
+const syncMsg = () => ({ t: 'sync', per: perPlayer, turn, over: state === 'over', players: players.map(q => ({ pid: q.pid, name: q.name, gone: !!q.gone, log: q.log })) });
+function hostHello(c, m) {
+  if (c.pid != null) return;
+  const pid = +m.pid;
+  if (Number.isInteger(pid) && pid > 0 && net.keys.get(pid) === m.key) {   // someone coming back to their seat
+    const q = net.on ? players.find(x => x.pid === pid) : null;
+    if (net.on && !q) return c.send({ t: 'no', why: 'busy' });
+    if (!net.roster.some(r => r.pid === pid)) {
+      if (net.roster.length >= 4) return c.send({ t: 'no', why: 'full' });
+      net.roster.push({ pid, name: q ? q.name : cleanName(m.name) });
+    }
+    const old = net.conns.get(pid);
+    c.pid = pid; net.conns.set(pid, c);
+    if (old && old !== c) try { old.close(); } catch (e) {}
+    c.send({ t: 'welcome', pid, key: m.key, on: net.on });
+    if (!net.on) return pushLobby();
+    c.send(syncMsg());
+    if (q.gone) { q.gone = false; sendOthers(c, { t: 'back', pid }); toast(`${q.name}が戻りました`); if (state !== 'over') renderHud(); }
+    if (net.paused) hostResume();
+    return;
   }
-  if (c.pid == null || !net.on || state === 'over' || cur().pid !== c.pid) return;
+  if (net.on) return c.send({ t: 'no', why: 'busy' });
+  if (net.roster.length >= 4) return c.send({ t: 'no', why: 'full' });
+  const key = Math.random().toString(36).slice(2, 12);
+  c.pid = ++net.seq; net.keys.set(c.pid, key); net.conns.set(c.pid, c);
+  net.roster.push({ pid: c.pid, name: cleanName(m.name) });
+  c.send({ t: 'welcome', pid: c.pid, key, on: false });
+  pushLobby();
+}
+function hostData(c, m) {
+  if (!m || typeof m !== 'object' || net.peer == null || !net.host || m.t === 'ping') return;
+  if (m.t === 'hello') return hostHello(c, m);
+  if (c.pid == null || net.conns.get(c.pid) !== c) return;
+  if (m.t === 'bye') { c.bye = true; net.keys.delete(c.pid); return guestGone(c); }
+  if (m.t === 'name') {
+    const r = net.roster.find(x => x.pid === c.pid);
+    if (!net.on && r) { r.name = cleanName(m.name); pushLobby(); }
+    return;
+  }
+  if (m.t === 'say') {
+    const now = Date.now(); if (!net.on || now - (c.sayT || 0) < 600) return; c.sayT = now;
+    const o = { t: 'say', i: m.i | 0, pid: c.pid }; sendOthers(c, o); recv(o);
+    return;
+  }
+  if (!net.on || net.paused || state === 'over' || cur().pid !== c.pid) return;
   if (m.t === 'next') { if (state === 'result') hostAdvance(); return; }
   if (!['aim', 'launch', 'snap', 'hit', 'res'].includes(m.t)) return;
-  for (const o of net.conns.values()) if (o !== c && o.open) o.send(m);
+  sendOthers(c, m);
   recv(m);
 }
 function guestGone(c) {
@@ -1505,8 +1598,22 @@ function guestGone(c) {
   if (!net.on) return pushLobby();
   const m = { t: 'gone', pid: c.pid }; send(m); recv(m);
   if (state === 'over') { if (net.roster.length < 2) { const b = $('#fAgain'); if (b) b.hidden = true; } return; }
-  if (players.filter(q => !q.gone).length < 2) hostOver();
-  else if (cur().pid === c.pid) hostAdvance();
+  if (players.filter(q => !q.gone).length < 2) return c.bye ? hostOver() : hostPause();
+  if (cur().pid === c.pid && !net.paused) hostAdvance();
+}
+// everyone else dropped: hold the game for a while so they can come back
+function hostPause() {
+  if (net.paused) return;
+  net.paused = true; net.pausedInResult = state === 'result';
+  setState('watch'); $('#sheet').hidden = true; ghost(false); renderHud();
+  $('#wait').textContent = '相手が戻るのを待っています';
+  arm(WAIT_MS, hostOver);
+}
+function hostResume() {
+  net.paused = false;
+  if (net.pausedInResult || cur().gone || cur().log.length >= perPlayer) return hostAdvance();
+  const m = { t: 'turn', i: turn, logs: players.map(q => q.log), note: '' };
+  send(m); recv(m);
 }
 function hostStart() {
   if (!net.host || net.roster.length < 2) return;
@@ -1514,50 +1621,104 @@ function hostStart() {
   send(m); recv(m);
 }
 function hostAdvance(note) {
-  if (!net.host || !net.on) return;
+  if (!net.host || !net.on || net.paused) return;
   clearTimeout(net.timer);
   const i = nextIdx();
   if (i < 0 || players.filter(q => !q.gone).length < 2) return hostOver();
   const m = { t: 'turn', i, logs: players.map(q => q.log), note: typeof note === 'string' ? note : '' };
   send(m); recv(m);
 }
-function hostOver() { clearTimeout(net.timer); const m = { t: 'over', logs: players.map(q => q.log) }; send(m); recv(m); }
+function hostOver() { clearTimeout(net.timer); net.paused = false; const m = { t: 'over', logs: players.map(q => q.log) }; send(m); recv(m); }
 function timeoutTurn() {
-  if (!net.host || !net.on || state === 'result' || state === 'over') return;
+  if (!net.host || !net.on || net.paused || state === 'result' || state === 'over') return;
   const p = cur(); p.log.push({ m: '時間切れ', p: 0 });
   hostAdvance(`${p.name}は時間切れです`);
 }
 
 // ----- guest -----
-async function joinRoom(code, name, job) {
+async function joinRoom(code, name, job, st) {
   await loadPeer();
   if (job !== net.job) throw nerr('cancel');
   const peer = net.peer = new Peer(peerOpts());
   await opened(peer);
   if (job !== net.job) throw nerr('cancel');
-  let joined = false;
+  let joined = false; net.joined = false;
   await new Promise((ok, ng) => {
     const t = setTimeout(() => ng(nerr('timeout')), 15000);
     const fail = e => { clearTimeout(t); ng(e); };
     peer.on('error', fail);
     const c = net.hc = peer.connect(roomId(code), { reliable: true, serialization: 'json' });
-    c.on('open', () => c.send({ t: 'hello', name }));
+    c.on('open', () => c.send({ t: 'hello', name, pid: st ? st.pid : 0, key: st ? st.key : '' }));
     c.on('data', m => {
       if (!m || typeof m !== 'object' || net.peer !== peer) return;
-      if (m.t === 'welcome') { clearTimeout(t); joined = true; net.me = m.pid; net.code = code; ok(); }
+      net.last = Date.now();
+      if (m.t === 'ping') return;
+      if (m.t === 'welcome') {
+        clearTimeout(t); joined = net.joined = true; net.me = m.pid; net.code = code; net.syncing = !!m.on;
+        seat.set({ code, pid: m.pid, key: String(m.key || ''), t: Date.now() }); ok();
+      }
       else if (m.t === 'no') fail(nerr(m.why));
-      else if (joined && ['lobby', 'start', 'turn', 'aim', 'launch', 'snap', 'hit', 'res', 'gone', 'over'].includes(m.t)) recv(m);
+      else if (!joined) return;
+      else if (m.t === 'closed') netFail('部屋主が部屋を閉じました。');
+      else if (['lobby', 'start', 'sync', 'turn', 'aim', 'launch', 'snap', 'hit', 'res', 'gone', 'back', 'say', 'over'].includes(m.t)) recv(m);
     });
-    c.on('close', () => { if (joined) { if (net.peer === peer) netFail('部屋主との接続が切れました。'); } else fail(nerr('closed')); });
+    c.on('close', () => { if (joined) lostHost(peer); else fail(nerr('closed')); });
     c.on('error', () => {});
   });
   peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) {} });
 }
+// the line to the host dropped: keep trying to get the same seat back
+async function lostHost(peer) {
+  if (net.peer !== peer || net.retrying) return;
+  const st = seat.get();
+  if (!st) return netFail('部屋主との接続が切れました。');
+  net.retrying = true; net.joined = false;
+  const job = net.job, until = Date.now() + 45000;
+  if (net.on && state !== 'over') { setState('watch'); $('#sheet').hidden = true; ghost(false); $('#wait').textContent = 'つなぎ直しています…'; }
+  else $('#ntWait').textContent = 'つなぎ直しています…';
+  try { peer.destroy(); } catch (e) {}
+  let ok = false;
+  while (Date.now() < until && job === net.job) {
+    try { await joinRoom(st.code, myName(), job, st); ok = true; break; }
+    catch (e) {
+      if (job !== net.job) break;
+      try { if (net.peer) net.peer.destroy(); } catch (er) {}
+      if (e && (e.type === 'busy' || e.type === 'full')) break;
+      await pause(2500);
+    }
+  }
+  net.retrying = false;
+  if (job !== net.job) return;
+  if (!ok) return netFail('部屋主との接続が切れました。');
+  if (!net.on) renderLobby();
+}
+// both sides ping; a line that stays silent is treated as dropped (a tab that was asleep is not)
+setInterval(() => {
+  const now = Date.now(), slept = now - net.tick > 6000; net.tick = now;
+  if (!net.peer) return;
+  if (net.host) {
+    for (const c of [...net.conns.values()]) {
+      if (slept) c.last = now;
+      if (c.open) c.send({ t: 'ping' });
+      if (now - c.last > 10000) { try { c.close(); } catch (e) {} guestGone(c); }
+    }
+  } else if (net.joined && !net.retrying) {
+    if (slept) net.last = now;
+    if (net.hc && net.hc.open) net.hc.send({ t: 'ping' });
+    if (now - net.last > 10000) lostHost(net.peer);
+  }
+}, 2500);
 
 // ----- messages every player applies -----
+const cleanLog = l => (Array.isArray(l) ? l : []).slice(0, 10).map(x => ({ m: String(x.m).slice(0, 6), p: +x.p || 0 }));
 function syncLogs(logs) {
   if (!Array.isArray(logs) || logs.length !== players.length) return;
-  players.forEach((q, i) => { q.log = (logs[i] || []).map(x => ({ m: String(x.m).slice(0, 6), p: +x.p || 0 })); });
+  players.forEach((q, i) => { q.log = cleanLog(logs[i]); });
+}
+function enterGame() {
+  net.on = true; mode = 'net'; app.dataset.net = '1'; net.syncing = false;
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('#title').hidden = true;
 }
 function recv(m) {
   switch (m.t) {
@@ -1566,13 +1727,18 @@ function recv(m) {
       break;
     case 'start':
       if (!Array.isArray(m.players) || m.players.length < 2) break;
-      net.on = true; mode = 'net';
       players = m.players.slice(0, 4).map(r => ({ pid: +r.pid, name: cleanName(r.name) || '客', log: [], gone: false }));
       perPlayer = clamp(+m.per || 5, 1, 10); turn = 0;
-      for (const d of document.querySelectorAll('dialog[open]')) d.close();
-      $('#title').hidden = true; $('#final').hidden = true;
+      enterGame(); $('#final').hidden = true;
       startThrow();
       if (net.host) arm(TURN_MS + 3000, timeoutTurn);
+      break;
+    case 'sync':
+      if (!Array.isArray(m.players) || m.players.length < 2) break;
+      players = m.players.slice(0, 4).map(r => ({ pid: +r.pid, name: cleanName(r.name) || '客', log: cleanLog(r.log), gone: !!r.gone }));
+      perPlayer = clamp(+m.per || 5, 1, 10); turn = players[m.turn] ? m.turn : 0;
+      enterGame();
+      if (m.over) finish(); else { $('#final').hidden = true; startThrow(); }
       break;
     case 'turn':
       if (!net.on || !players[m.i]) break;
@@ -1584,10 +1750,10 @@ function recv(m) {
       if (state === 'watch') net.hand = { x: clamp(+m.x || 0, -.2, .2), z: clamp(+m.z || 1, .85, 1.15), a: clamp(+m.a || 0, -.4, .4) };
       break;
     case 'launch':
-      if (state === 'watch') { setState('wfly'); if (net.host) arm(30000, timeoutTurn); }
+      if (state === 'watch') { setState('wfly'); if (net.host) arm(FLY_MS, timeoutTurn); }
       break;
     case 'snap':
-      if ((state === 'watch' || state === 'wfly') && okSnap(m.s)) { if (state === 'watch') { setState('wfly'); if (net.host) arm(30000, timeoutTurn); } net.snap = m.s; }
+      if ((state === 'watch' || state === 'wfly') && okSnap(m.s)) { if (state === 'watch') { setState('wfly'); if (net.host) arm(FLY_MS, timeoutTurn); } net.snap = m.s; }
       break;
     case 'hit':
       if (state === 'wfly') (m.k === 'bell' ? bell : tap)(clamp(+m.v || 0, 0, 5));
@@ -1601,9 +1767,15 @@ function recv(m) {
     }
     case 'gone': {
       const q = players.find(x => x.pid === m.pid);
-      if (q && !q.gone) { q.gone = true; toast(`${q.name}が退出しました`); if (state !== 'over') renderHud(); }
+      if (q && !q.gone) { q.gone = true; toast(`${q.name}が抜けました`); if (state !== 'over') renderHud(); }
       break;
     }
+    case 'back': {
+      const q = players.find(x => x.pid === m.pid);
+      if (q && q.gone) { q.gone = false; toast(`${q.name}が戻りました`); if (state !== 'over') renderHud(); }
+      break;
+    }
+    case 'say': showSay(+m.pid, m.i | 0); break;
     case 'over':
       if (!net.on || state === 'over') break;
       syncLogs(m.logs); finish();
@@ -1611,19 +1783,44 @@ function recv(m) {
   }
 }
 
+// ----- ひとこと -----
+const rxHtml = SAYS.map((s, i) => `<button data-say="${i}">${s}</button>`).join('');
+$('#react').innerHTML = rxHtml; $('#sRx').innerHTML = rxHtml;
+let sayT = 0;
+for (const b of document.querySelectorAll('[data-say]')) b.onclick = () => {
+  const now = Date.now(), i = +b.dataset.say;
+  if (!net.on || now - sayT < 700) return;
+  sayT = now; showSay(net.me, i); send({ t: 'say', i, pid: net.me });
+};
+function showSay(pid, i) {
+  const k = players.findIndex(q => q.pid === pid), chip = document.querySelectorAll('#score .sc')[k];
+  if (k < 0 || !SAYS[i] || state === 'over' || state === 'title') return;
+  const a = app.getBoundingClientRect(), r = chip ? chip.getBoundingClientRect() : a;
+  const el = document.createElement('div'); el.className = 'say'; el.textContent = SAYS[i];
+  el.style.left = (r.left - a.left + 6) + 'px'; el.style.top = (r.bottom - a.top + 6) + 'px';
+  for (const o of document.querySelectorAll(`#says [data-k="${k}"]`)) o.remove();
+  el.dataset.k = k; $('#says').append(el);
+  setTimeout(() => el.remove(), 2300);
+}
+
 // ----- room dialog -----
 function leaveRoom() {
-  clearTimeout(net.timer);
+  clearTimeout(net.timer); net.job++;
   const p = net.peer;
-  net.peer = null; net.hc = null; net.conns = new Map(); net.roster = []; net.on = net.host = false; net.code = ''; net.me = 0; net.seq = 0; net.snap = null;
-  if (p) try { p.destroy(); } catch (e) {}
+  if (p) {
+    seat.set(null);
+    try { if (net.host) send({ t: 'closed' }); else if (net.joined) send({ t: 'bye' }); } catch (e) {}
+    setTimeout(() => { try { p.destroy(); } catch (e) {} }, 250);
+  }
+  Object.assign(net, { peer: null, hc: null, conns: new Map(), keys: new Map(), roster: [], on: false, host: false, code: '', me: 0, seq: 0, snap: null, paused: false, joined: false, retrying: false, syncing: false });
+  delete app.dataset.net; $('#says').innerHTML = '';
   lobbyView(false);
 }
 function lobbyView(on) { $('#ntA').hidden = on; $('#ntB').hidden = !on; }
 function netBusy(kind) {
-  for (const id of ['#ntHost', '#ntJoin', '#ntName', '#ntCode']) $(id).disabled = !!kind;
-  $('#ntHost').textContent = kind === 'host' ? 'つないでいます…' : '部屋をつくる';
-  $('#ntJoin').textContent = kind === 'join' ? 'つないでいます…' : '部屋に入る';
+  for (const id of ['#ntHost', '#ntJoin', '#ntCode']) $(id).disabled = !!kind;
+  $('#ntHost').textContent = kind === 'host' ? '部屋をつくっています…' : '部屋をつくる';
+  $('#ntJoin').textContent = kind === 'join' ? '入っています…' : '部屋に入る';
 }
 function netErr(msg) { const e = $('#ntErr'); e.hidden = !msg; e.textContent = msg || ''; if (msg) e.scrollIntoView({ block: 'nearest' }); }
 const NET_ERR = {
@@ -1634,70 +1831,109 @@ const NET_ERR = {
 const NET_DOWN = '対戦用の回線につながりませんでした。通信環境を確かめて、もう一度お試しください。';
 function openNet(code) {
   lobbyView(false); netErr(''); netBusy('');
-  $('#ntA').classList.toggle('inv', !!code); $('#ntJoin').classList.toggle('primary', !!code);
-  $('#ntLead').textContent = code ? '招待された部屋に入ります。名前を入れて「部屋に入る」を押してください。二人から四人で五投ずつ競います。' : '離れた相手と、二人から四人で五投ずつ競います。ひとりが部屋をつくり、合言葉か招待リンクを相手に伝えてください。';
-  $('#ntName').value = store.get('name', '');
-  if (code) $('#ntCode').value = code;
+  $('#ntCode').value = code || '';
   open($('#dNet'));
-  if (code) setTimeout(() => ($('#ntName').value ? $('#ntJoin') : $('#ntName')).focus({ preventScroll: true }), 80);
 }
 function netFail(msg) {
-  net.job++; leaveRoom();
+  leaveRoom();
   if (state !== 'title') showTitle();
   openNet(); netErr(msg);
 }
-async function enterRoom(kind) {
-  const name = cleanName($('#ntName').value);
-  const code = $('#ntCode').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
+async function enterRoom(kind, st) {
+  if ($('#ntHost').disabled) return;
+  const code = st ? st.code : $('#ntCode').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
   if (kind === 'join' && code.length !== 5) { netErr('合言葉は五けたの数字です。'); $('#ntCode').focus(); return; }
-  store.set('name', name); netErr(''); netBusy(kind);
+  netErr(''); netBusy(kind);
   const job = ++net.job;
-  try { await (kind === 'host' ? hostRoom(name, job) : joinRoom(code, name, job)); }
+  try { await (kind === 'host' ? hostRoom(myName(), job) : joinRoom(code, myName(), job, st)); }
   catch (e) {
     if (job !== net.job) return;
-    leaveRoom(); netBusy(''); netErr(NET_ERR[e && e.type] || NET_DOWN);
+    leaveRoom(); netBusy('');
+    netErr(st ? '前の部屋には戻れませんでした。' : NET_ERR[e && e.type] || NET_DOWN);
     return;
   }
   if (job !== net.job) return;
-  netBusy(''); lobbyView(true); renderLobby();
+  netBusy('');
+  if (net.on || net.syncing) return;
+  lobbyView(true); renderLobby();
   $('#dNet').scrollTop = 0;
+}
+async function drawQr() {
+  const el = $('#ntQr');
+  if (el.dataset.c === net.code) return;
+  el.dataset.c = net.code; el.innerHTML = '';
+  try {
+    if (!window.qrcode) await loadScript(QR_SRC);
+    const q = window.qrcode(0, 'M'); q.addData(SITE + '?room=' + el.dataset.c); q.make();
+    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (e) {}
+  el.parentNode.classList.toggle('noqr', !el.firstChild);
 }
 function renderLobby() {
   const r = net.roster;
   $('#ntShow').textContent = net.code;
+  drawQr();
+  if (document.activeElement !== $('#ntName')) $('#ntName').value = store.get('name', '');
   $('#ntCount').textContent = `${r.length} / 4人`;
   $('#ntList').innerHTML = SEATS.map((s, i) => r[i]
     ? `<li><i>${s}</i><b>${esc(r[i].name || s)}</b><small>${[r[i].pid === 0 ? '部屋主' : '', r[i].pid === net.me ? '自分' : ''].filter(Boolean).join('・')}</small></li>`
     : `<li class="empty"><i>${s}</i><b>空いています</b></li>`).join('');
   $('#ntStart').hidden = !net.host; $('#ntStart').disabled = r.length < 2;
   $('#ntStart').textContent = r.length < 2 ? '相手が入るのを待っています' : `${kanji(r.length)}人ではじめる`;
-  $('#ntWait').hidden = net.host;
+  $('#ntWait').hidden = net.host; $('#ntWait').textContent = '部屋主が始めるのを待っています。';
 }
 const shareLabel = t => fill('#ntShare', ic('link') + `<span>${t}</span>`);
-shareLabel('招待リンクを送る');
+const canShare = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+shareLabel(canShare() ? 'リンクを送る' : 'リンクをコピー');
+async function copyText(text, done) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+  $('#ntTip').textContent = ok ? done : 'コピーできませんでした。合言葉を伝えてください。';
+  setTimeout(() => { $('#ntTip').textContent = TIP; }, 2400);
+}
+const TIP = 'QRコードを読むか、リンクを開くだけで入れます。';
+$('#ntTip').textContent = TIP;
 $('#ntShare').onclick = async () => {
   const url = SITE + '?room=' + net.code;
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+  if (canShare()) {
     try { await navigator.share({ title: '投扇興', text: `投扇興で対戦しましょう。合言葉は ${net.code} です。`, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); shareLabel('招待リンクをコピーしました'); }
-  catch (e) { shareLabel('コピーできません。合言葉を伝えてください'); }
-  setTimeout(() => shareLabel('招待リンクを送る'), 2400);
+  copyText(url, '招待リンクをコピーしました。');
 };
+$('#ntShow').onclick = () => copyText(net.code, '合言葉をコピーしました。');
 $('#ntHost').onclick = () => enterRoom('host');
 $('#ntJoin').onclick = () => enterRoom('join');
 $('#ntStart').onclick = () => hostStart();
 $('#ntLeave').onclick = () => $('#dNet').close();
+let nameT = 0;
+$('#ntName').addEventListener('input', () => {
+  clearTimeout(nameT);
+  nameT = setTimeout(() => {
+    const name = cleanName($('#ntName').value); store.set('name', name);
+    if (!net.peer || net.on) return;
+    if (net.host) { net.roster[0].name = name; pushLobby(); } else send({ t: 'name', name });
+  }, 250);
+});
 $('#ntName').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#ntName').blur(); } });
+$('#ntCode').addEventListener('input', () => {
+  const v = $('#ntCode').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '').slice(0, 5);
+  if (v !== $('#ntCode').value) $('#ntCode').value = v;
+  if (v.length === 5) enterRoom('join');
+});
 $('#ntCode').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); enterRoom('join'); } });
-$('#dNet').addEventListener('close', () => { if (!net.on) { net.job++; leaveRoom(); netBusy(''); } });
+$('#dNet').addEventListener('close', () => { if (!net.on && !net.syncing) { leaveRoom(); netBusy(''); } });
 addEventListener('pagehide', () => { if (net.peer) try { net.peer.destroy(); } catch (e) {} });
 {
   const q = new URLSearchParams(location.search), r = q.get('room');
   if (r !== null) { q.delete('room'); const rest = q.toString(); try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) {} }
   net.invite = /^\d{5}$/.test(r || '') ? r : '';
 }
-
+// arriving by invite link joins at once; a reload returns to the seat held before
+function autoEnter() {
+  const st = seat.get(), fresh = st && /^\d{5}$/.test(st.code) && Date.now() - st.t < 7200000;
+  if (net.invite) { openNet(net.invite); enterRoom('join', fresh && st.code === net.invite ? st : null); }
+  else if (fresh) { openNet(st.code); enterRoom('join', st); }
+}
 // iOSのブラウザはツールバーが縮んでも固定要素の高さを更新しないことがあるので、見えている高さに合わせる
 function fitApp() {
   const vv = window.visualViewport, h = Math.max(window.innerHeight || 0, vv ? vv.height * vv.scale : 0, document.documentElement.clientHeight || 0);
@@ -1712,7 +1948,7 @@ buildFigures();
 buildHelp();
 showTitle();
 $('#loading').hidden = true;
-if (net.invite) openNet(net.invite);
+autoEnter();
 requestAnimationFrame(frame);
 }
 </script>
