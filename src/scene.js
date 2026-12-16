@@ -252,7 +252,7 @@ const lastSnd = {};
 function bell(v) {
   if (!ac || muted) return; const t = ac.currentTime;
   if (lastSnd.bell && t - lastSnd.bell < .08) return; lastSnd.bell = t;
-  const g = ac.createGain(); g.gain.setValueAtTime(Math.min(.22, .05 + v * .3), t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.4); g.connect(ac.destination);
+  const g = ac.createGain(); g.gain.setValueAtTime(Math.min(.08, .02 + v * .11), t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.4); g.connect(ac.destination);
   for (const f of [3100, 4600, 6300]) { const o = ac.createOscillator(); o.frequency.value = f * rnd(.97, 1.03); o.connect(g); o.start(t); o.stop(t + 1.4); }
 }
 function tap(v) {
